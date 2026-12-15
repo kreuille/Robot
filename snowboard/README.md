@@ -1,33 +1,35 @@
-# Rigidificateur de languette pour boots de snowboard Salomon
+# Rigidificateur de languette en X pour boots de snowboard Salomon
 
-Inspiré du **Flex Up** Dreamscape de Decathlon : une plaque glissée dans la languette, qui rend la boot plus raide d'environ 2 points de flex (5/10 → 7/10). Le modèle Decathlon tient dans une poche de la languette qui n'existe que sur les boots Decathlon. Cette version est donc adaptée aux Salomon :
+Pièce reprise des photos du rigidificateur Decathlon (Dreamscape). Cette plaque fine se met dans la languette et rend la boot plus raide d'environ 2 points de flex (5/10 → 7/10) :
 
-- **pose** : entre le chausson et la languette de la coque (côté nervures vers la coque), ou sanglée sur la languette du chausson ;
-- **fixation** : 2 paires de fentes pour une sangle velcro de 25 mm (en haut et sous la cheville) ;
-- **forme** : droite dans la longueur, à peine arrondie dans la largeur (R 250 mm, soit ~3 mm de creux sur la largeur) pour suivre l'arrondi de la languette ; `--rt 0` pour une plaque totalement plate ;
-- **raideur** : plaque de 2,6 mm et 3 nervures de 2 mm, arrêtées à 30 mm du bas pour garder de la souplesse au cou-de-pied ; ajours dans le bas.
+- **forme en X** : 2 ailes en haut sur le tibia, une taille étroite (~76 mm) au pli de la cheville, 2 jambes en bas sur le cou-de-pied ;
+- **plate, 2 mm d'épaisseur** : la taille étroite et la fente centrale (3 fentes traversantes) la laissent plier à la cheville ; les ailes et les jambes raidissent la flexion vers l'avant ;
+- **2 rainures courbes** sur la face avant, comme sur l'original ;
+- **pose sur Salomon** : les boots Salomon n'ont pas la poche des boots Decathlon. On glisse la plaque entre la languette du chausson et la languette de la coque, rainures côté coque. Le serrage (lacets, BOA ou Speed Lace) la tient. Un point de colle textile ou un velcro adhésif sur le chausson évite qu'elle bouge au chaussage.
 
-| Fichier | Pointure Salomon (mondopoint) | Hauteur |
+La même pièce sert pour le pied gauche et le pied droit : en imprimer **2**.
+
+| Fichier | Pointure Salomon (mondopoint) | Largeur × hauteur |
 |---|---|---|
-| `rigidificateur_salomon_S.stl` | 24 – 26 (EU 38 – 41) | 190 mm |
-| `rigidificateur_salomon_M.stl` | 26,5 – 28,5 (EU 41,5 – 44,5) | 210 mm |
-| `rigidificateur_salomon_L.stl` | 29 – 31 (EU 45 – 48) | 228 mm |
+| `rigidificateur_salomon_S.stl` | 24 – 26 (EU 38 – 41) | 106 × 181 mm |
+| `rigidificateur_salomon_M.stl` | 26,5 – 28,5 (EU 41,5 – 44,5) | 115 × 197 mm |
+| `rigidificateur_salomon_L.stl` | 29 – 31 (EU 45 – 48) | 123 × 211 mm |
 
-Les dimensions sont des estimations. Mesure la languette de ta boot (hauteur entre le cou-de-pied et le haut, largeur à la cheville), puis ajuste `TAILLES` dans le script.
+Les dimensions sont estimées d'après les photos. Avant d'imprimer, mesure la languette de ta coque : largeur en haut, et hauteur entre le haut et le cou-de-pied. Ajuste ensuite avec `--echelle-largeur` et `--echelle-hauteur`. Tu peux aussi d'abord imprimer une version de test très fine (`--ep 0.6`) pour vérifier qu'elle rentre.
+
+![aperçu](apercu.png)
 
 ## Impression
 
-- **Matière** : PETG (minimum), PA/nylon ou PA-CF (le mieux au froid). **Pas de PLA** : il devient cassant au froid.
-- Imprimer côté tibia sur le plateau (nervures vers le haut). Avec l'arrondi léger, peu ou pas de supports ; plaque plate (`--rt 0`) : aucun support. Remplissage 100 %, 4 périmètres ou plus.
-- Poncer les bords des fentes pour ne pas abîmer la sangle.
+- **Matière** : PETG (minimum), PP ou nylon/PA (le mieux au froid, et c'est ce qui ressemble le plus à l'original). **Pas de PLA** : il devient cassant au froid.
+- À plat, sans support, remplissage 100 % (ou 4 à 5 périmètres). Ébavurer les bords.
+- Raideur : `--ep 1.6` = plus souple, `--ep 2.5` = plus raide.
 
-## Régler
+## Régénérer
 
 ```bash
 pip install numpy trimesh manifold3d
-python3 generate_rigidificateur.py --taille M                    # défaut
-python3 generate_rigidificateur.py --taille M --ep 3.2           # plus raide
-python3 generate_rigidificateur.py --taille M --nervure 0        # plus souple, plus fin
-python3 generate_rigidificateur.py --taille M --rt 0           # totalement plate
-python3 generate_rigidificateur.py --taille L --sangle 20       # sangle de 20 mm
+python3 generate_rigidificateur.py --taille M
+python3 generate_rigidificateur.py --taille M --ep 2.4                    # plus raide
+python3 generate_rigidificateur.py --taille L --echelle-largeur 0.92      # languette plus étroite
 ```

@@ -1,123 +1,105 @@
-"""Rigidificateur de languette pour boots de snowboard Salomon -> STL.
+"""Rigidificateur de languette en X pour boots de snowboard Salomon -> STL.
 
-Inspiré du « Flex Up » Dreamscape (Decathlon) : une plaque glissée dans la
-languette qui ajoute ~2 points de flex. Les boots Salomon n'ont pas la poche
-prévue pour ça, donc cette version :
-  - se glisse entre le chausson et la languette de la coque
-    (ou se fixe sur la languette du chausson) ;
-  - a 2 paires de fentes pour une sangle velcro de 25 mm (haut et milieu) ;
-  - est droite dans la longueur et juste légèrement arrondie dans la largeur
-    (le tibia est quasi plat) ;
-  - a des nervures côté coque, arrêtées avant le bas pour garder du
-    mouvement au cou-de-pied ;
-  - a des ajours dans le bas pour assouplir progressivement.
+Forme reprise des photos du rigidificateur Decathlon (Dreamscape) :
+  - plaque fine en X : 2 ailes en haut (sur le tibia), taille étroite
+    (au pli de la cheville), 2 jambes en bas (sur le cou-de-pied) ;
+  - imprimée à plat : la taille étroite et la fente centrale la laissent
+    plier au cou-de-pied, les ailes et les jambes raidissent le flex avant ;
+  - 2 rainures courbes sur la face avant (comme l'original) et une fente
+    centrale ajourée ;
+  - se glisse dans la languette, entre le chausson et la languette de la coque
+    (les Salomon n'ont pas de poche : la coque et les lacets/BOA la tiennent).
 
-Repère à plat avant cintrage : x = largeur, y = hauteur (0 = bas, cou-de-pied),
-z = épaisseur (z = 0 côté tibia, nervures vers +z, côté coque).
+Repère : x = largeur, y = hauteur (0 = bas, bout des jambes), z = épaisseur
+(z = 0 côté chausson/tibia, rainures sur la face z = ep).
 
 Usage :
   python3 generate_rigidificateur.py --taille M
-  python3 generate_rigidificateur.py --taille L --ep 3.0 --nervure 2.5
+  python3 generate_rigidificateur.py --taille L --ep 2.4
+  python3 generate_rigidificateur.py --taille M --echelle-largeur 0.9
 """
 import argparse
 import numpy as np
 from manifold3d import CrossSection, Manifold, JoinType
 import trimesh
 
-TAILLES = {  # mondopoint Salomon -> (hauteur, largeur bas, largeur cheville, largeur haut)
-    "S": (190.0, 46.0, 64.0, 70.0),   # 24 - 26   (EU 38 - 41)
-    "M": (210.0, 50.0, 70.0, 76.0),   # 26.5 - 28.5 (EU 41,5 - 44,5)
-    "L": (228.0, 54.0, 74.0, 80.0),   # 29 - 31   (EU 45 - 48)
+# Facteur d'échelle par rapport à la taille M (≈ 114 x 200 mm)
+TAILLES = {
+    "S": 0.92,  # mondopoint 24 - 26   (EU 38 - 41)
+    "M": 1.00,  # mondopoint 26.5 - 28.5 (EU 41,5 - 44,5)
+    "L": 1.07,  # mondopoint 29 - 31   (EU 45 - 48)
 }
 
 p = argparse.ArgumentParser()
 p.add_argument("--taille", choices=TAILLES, default="M")
-p.add_argument("--ep", type=float, default=2.6, help="épaisseur de la plaque (mm)")
-p.add_argument("--nervure", type=float, default=2.0, help="hauteur des nervures (mm), 0 = sans")
-p.add_argument("--rt", type=float, default=250.0, help="rayon de cintrage dans la largeur (mm), 0 = plat")
-p.add_argument("--rl", type=float, default=0.0, help="rayon de cintrage dans la longueur (mm), 0 = droit")
-p.add_argument("--sangle", type=float, default=25.0, help="largeur de la sangle velcro (mm), 0 = sans fentes")
+p.add_argument("--ep", type=float, default=2.0, help="épaisseur de la plaque (mm)")
+p.add_argument("--rainure", type=float, default=0.7, help="profondeur des rainures (mm), 0 = sans")
+p.add_argument("--echelle-largeur", type=float, default=1.0, help="ajuste la largeur seule")
+p.add_argument("--echelle-hauteur", type=float, default=1.0, help="ajuste la hauteur seule")
 p.add_argument("--out", default=None)
 a = p.parse_args()
 
-H, Wb, Wc, Wh = TAILLES[a.taille]
+k = TAILLES[a.taille]
+sx, sy = k * a.echelle_largeur, k * a.echelle_hauteur
 T = a.ep
-yc = 0.38 * H  # hauteur de la cheville (largeur max)
+RND = JoinType.Round
+
+# Demi-contour (côté droit, x >= 0) de la taille M, du creux du bas au creux du haut.
+DEMI = [
+    (0, 72),                        # creux entre les 2 jambes
+    (6, 58), (12, 30), (16, 6), (22, 1),
+    (40, 0), (53, 2), (57, 10),     # bout de la jambe droite
+    (57, 40), (52, 58), (42, 80),   # remontée vers la taille
+    (38, 98),                       # taille (la plus étroite, ~76 mm)
+    (41, 115), (50, 132), (57, 152), (58, 180),
+    (54, 193), (44, 198), (34, 196), (28, 188),  # haut de l'aile droite
+    (18, 165), (8, 142),
+    (0, 129),                       # creux entre les 2 ailes
+]
+
+
+def chaikin(pts, n=3):
+    """Lisse un contour fermé (coupe des coins de Chaikin)."""
+    for _ in range(n):
+        q = np.roll(pts, -1, axis=0)
+        pts = np.column_stack([0.75 * pts + 0.25 * q, 0.25 * pts + 0.75 * q]).reshape(-1, 2)
+    return pts
 
 
 def contour():
-    """Contour en goutte allongée : étroit en bas, large en haut, coins arrondis."""
-    ys = np.linspace(0, H, 80)
-    # largeur interpolée lissée bas -> cheville -> haut
-    w = np.interp(ys, [0, yc, H], [Wb, Wc, Wh])
-    right = np.column_stack([w / 2, ys])
-    left = np.column_stack([-w[::-1] / 2, ys[::-1]])
-    pts = np.vstack([right, left])
+    d = np.array(DEMI, float)
+    gauche = d[-2:0:-1] * [-1, 1]       # miroir, sans répéter les 2 creux
+    pts = np.vstack([d, gauche])
+    pts = chaikin(pts) * [sx, sy]
     cs = CrossSection([pts])
-    r = 10.0
-    return cs.offset(-r, join_type=_round()).offset(r, join_type=_round(), quality=48)
+    return cs.offset(-3, RND).offset(3, RND, quality=24)
 
 
-def _round():
-    return JoinType.Round
-
-
-def rect(x0, y0, w, h, r=1.5):
-    c = CrossSection.square((w, h)).translate((x0, y0))
-    return c.offset(-r, join_type=_round()).offset(r, join_type=_round(), quality=16)
+def trait(points, largeur):
+    """Bande arrondie de `largeur` le long d'une polyligne (coordonnées taille M)."""
+    pts = np.array(points, float) * [sx, sy]
+    cs = CrossSection()
+    for p0, p1 in zip(pts[:-1], pts[1:]):
+        v = p1 - p0
+        n = np.array([-v[1], v[0]]) / np.linalg.norm(v) * largeur / 2
+        cs = cs + CrossSection([np.array([p0 - n, p1 - n, p1 + n, p0 + n])])
+        cs = cs + CrossSection.circle(largeur / 2, 16).translate(tuple(p1))
+    return cs + CrossSection.circle(largeur / 2, 16).translate(tuple(pts[0]))
 
 
 plaque = Manifold.extrude(contour(), T)
 
-# Nervures longitudinales (côté coque) : 3 nervures, de 30 mm du bas à 12 mm du haut
-if a.nervure > 0:
-    y0, y1, nw = 30.0, H - 12.0, 4.0
-    for xo in (-0.27, 0.0, 0.27):
-        xw = xo * Wc
-        rib = Manifold.extrude(rect(xw - nw / 2, y0, nw, y1 - y0, r=1.9), a.nervure)
-        rib = rib.translate((0, 0, T - 0.01))
-        plaque = plaque + rib
-plaque = plaque.as_original()
+# Rainures courbes sur la face avant (de l'aile vers la jambe, de chaque côté)
+if a.rainure > 0:
+    courbe = [(38, 172), (31, 148), (25, 122), (23, 100), (25, 80), (29, 60), (34, 40)]
+    for s in (1, -1):
+        r = trait([(s * x, y) for x, y in courbe], 1.2)
+        plaque = plaque - Manifold.extrude(r, a.rainure + 1).translate((0, 0, T - a.rainure))
 
-# Ajours dans le bas (assouplissement progressif vers le cou-de-pied)
-trous = []
-for yy, ww in [(9.0, 24.0), (19.0, 18.0)]:
-    trous.append(Manifold.extrude(rect(-ww / 2, yy, ww, 5.0, r=2.4), 20).translate((0, 0, -5)))
-
-# Fentes pour la sangle velcro (haut et sous la cheville)
-if a.sangle > 0:
-    fl, fe = a.sangle + 2.0, 4.0
-    for yy in (H - 28.0, yc - 12.0):
-        wloc = np.interp(yy, [0, yc, H], [Wb, Wc, Wh])
-        xf = wloc / 2 - 6.0  # fentes près des bords, sangle qui passe derrière
-        for s in (-1, 1):
-            cs = rect(-fe / 2, -fl / 2, fe, fl, r=1.9)
-            f = Manifold.extrude(cs, 20).translate((s * xf, yy, -5))
-            trous.append(f)
-for t in trous:
-    plaque = plaque - t
-
-# Raffinage avant cintrage
-plaque = plaque.refine_to_length(2.0)
-
-Rt, Rl = a.rt, a.rl
-
-
-def cintrer_batch(pts):
-    x, y, z = pts[:, 0], pts[:, 1], pts[:, 2]
-    X, Y, Z = x, y, z
-    if Rt > 0:  # cintrage transversal : léger arrondi, centre en z = -Rt
-        th = x / Rt
-        r = Rt + z
-        X, Z = r * np.sin(th), r * np.cos(th) - Rt
-    if Rl > 0:  # cintrage longitudinal autour du milieu, concave côté tibia
-        ph = (y - H / 2) / Rl
-        r2 = Rl + Z
-        Y, Z = r2 * np.sin(ph) + H / 2, r2 * np.cos(ph) - Rl
-    return np.column_stack([X, Y, Z])
-
-
-plaque = plaque.warp_batch(cintrer_batch)
+# Fente centrale ajourée (3 fentes traversantes) : point de pliage à la cheville
+for y0, y1 in [(80, 91), (96, 107), (112, 122)]:
+    f = trait([(0, y0), (0, y1)], 1.6)
+    plaque = plaque - Manifold.extrude(f, T + 2).translate((0, 0, -1))
 
 m = plaque.to_mesh()
 tm = trimesh.Trimesh(vertices=np.asarray(m.vert_properties)[:, :3], faces=np.asarray(m.tri_verts))
@@ -125,4 +107,4 @@ out = a.out or f"rigidificateur_salomon_{a.taille}.stl"
 tm.export(out)
 bb = tm.bounds
 print(f"{out}: étanche={tm.is_watertight}, volume={tm.volume/1000:.1f} cm3, "
-      f"encombrement={bb[1]-bb[0]} mm, poids PETG ~{tm.volume/1000*1.27:.0f} g")
+      f"encombrement={np.round(bb[1]-bb[0], 1)} mm, poids PETG ~{tm.volume/1000*1.27:.0f} g")
