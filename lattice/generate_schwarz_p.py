@@ -15,7 +15,7 @@ p.add_argument("--cell", type=float, default=10.0, help="taille de cellule (mm)"
 p.add_argument("--thickness", type=float, default=0.35, help="épaisseur de paroi (valeur iso, ~0.35 = ~1.2 mm)")
 p.add_argument("--res", type=float, default=0.2, help="résolution de la grille (mm)")
 p.add_argument("--zphase", type=float, default=0.25, help="décalage de phase en Z (fraction de cellule)")
-p.add_argument("--out", default="lattice_30x30x10.stl")
+p.add_argument("--out", default="schwarz_p_30x30x10.stl")
 a = p.parse_args()
 
 pad = 2 * a.res + 0.0371  # décalage : évite des zéros exacts sur la grille (triangles dégénérés)
