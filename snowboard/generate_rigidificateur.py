@@ -3,8 +3,9 @@
 Forme reprise des photos du rigidificateur Decathlon (Dreamscape) :
   - plaque fine en X : 2 ailes en haut (sur le tibia), taille étroite
     (au pli de la cheville), 2 jambes en bas (sur le cou-de-pied) ;
-  - imprimée à plat : la taille étroite et la fente centrale la laissent
-    plier au cou-de-pied, les ailes et les jambes raidissent le flex avant ;
+  - profil pré-plié (schéma Decathlon) : partie haute droite sur le tibia,
+    pli d'environ 45° à la cheville, jambes vers l'avant sur le cou-de-pied ;
+    la taille étroite et la fente centrale gardent un peu de jeu au pli ;
   - 2 rainures courbes sur la face avant (comme l'original) et une fente
     centrale ajourée ;
   - se glisse dans la languette, entre le chausson et la languette de la coque
@@ -36,6 +37,9 @@ p.add_argument("--ep", type=float, default=2.0, help="épaisseur de la plaque (m
 p.add_argument("--rainure", type=float, default=0.7, help="profondeur des rainures (mm), 0 = sans")
 p.add_argument("--echelle-largeur", type=float, default=1.0, help="ajuste la largeur seule")
 p.add_argument("--echelle-hauteur", type=float, default=1.0, help="ajuste la hauteur seule")
+p.add_argument("--pli", type=float, default=45.0, help="angle du pli à la cheville (°), 0 = plaque plate")
+p.add_argument("--rayon-pli", type=float, default=30.0, help="rayon du pli (mm)")
+p.add_argument("--hauteur-pli", type=float, default=95.0, help="début du pli, mesuré depuis le bas (mm, taille M)")
 p.add_argument("--out", default=None)
 a = p.parse_args()
 
@@ -100,6 +104,24 @@ if a.rainure > 0:
 for y0, y1 in [(80, 91), (96, 107), (112, 122)]:
     f = trait([(0, y0), (0, y1)], 1.6)
     plaque = plaque - Manifold.extrude(f, T + 2).translate((0, 0, -1))
+
+# Pli à la cheville (profil en rouge sur le schéma Decathlon) : le haut reste
+# droit sur le tibia, le bas part vers l'avant sur le cou-de-pied. Centre du pli
+# côté coque (z > 0) : la face chausson épouse le creux de la cheville.
+if a.pli > 0:
+    th, R, yb = np.radians(a.pli), a.rayon_pli, a.hauteur_pli * sy
+    plaque = plaque.refine_to_length(1.5)
+
+    def plier(pts):
+        x, y, z = pts[:, 0], pts[:, 1], pts[:, 2]
+        s_ = np.clip(yb - y, 0, None)          # distance sous le début du pli
+        phi = np.minimum(s_ / R, th)
+        reste = np.clip(s_ - R * th, 0, None)  # partie droite après le pli
+        Y = np.where(s_ > 0, yb - (R - z) * np.sin(phi) - reste * np.cos(th), y)
+        Z = np.where(s_ > 0, R - (R - z) * np.cos(phi) + reste * np.sin(th), z)
+        return np.column_stack([x, Y, Z])
+
+    plaque = plaque.warp_batch(plier)
 
 m = plaque.to_mesh()
 tm = trimesh.Trimesh(vertices=np.asarray(m.vert_properties)[:, :3], faces=np.asarray(m.tri_verts))
