@@ -6,7 +6,8 @@ prévue pour ça, donc cette version :
   - se glisse entre le chausson et la languette de la coque
     (ou se fixe sur la languette du chausson) ;
   - a 2 paires de fentes pour une sangle velcro de 25 mm (haut et milieu) ;
-  - est cintrée dans la largeur (épouse le tibia) et dans la longueur ;
+  - est droite dans la longueur et juste légèrement arrondie dans la largeur
+    (le tibia est quasi plat) ;
   - a des nervures côté coque, arrêtées avant le bas pour garder du
     mouvement au cou-de-pied ;
   - a des ajours dans le bas pour assouplir progressivement.
@@ -33,8 +34,8 @@ p = argparse.ArgumentParser()
 p.add_argument("--taille", choices=TAILLES, default="M")
 p.add_argument("--ep", type=float, default=2.6, help="épaisseur de la plaque (mm)")
 p.add_argument("--nervure", type=float, default=2.0, help="hauteur des nervures (mm), 0 = sans")
-p.add_argument("--rt", type=float, default=60.0, help="rayon de cintrage dans la largeur (mm)")
-p.add_argument("--rl", type=float, default=320.0, help="rayon de cintrage dans la longueur (mm)")
+p.add_argument("--rt", type=float, default=250.0, help="rayon de cintrage dans la largeur (mm), 0 = plat")
+p.add_argument("--rl", type=float, default=0.0, help="rayon de cintrage dans la longueur (mm), 0 = droit")
 p.add_argument("--sangle", type=float, default=25.0, help="largeur de la sangle velcro (mm), 0 = sans fentes")
 p.add_argument("--out", default=None)
 a = p.parse_args()
@@ -104,13 +105,16 @@ Rt, Rl = a.rt, a.rl
 
 def cintrer_batch(pts):
     x, y, z = pts[:, 0], pts[:, 1], pts[:, 2]
-    th = x / Rt
-    r = Rt + z
-    X = r * np.sin(th)
-    Z = r * np.cos(th) - Rt
-    ph = (y - H / 2) / Rl
-    r2 = Rl + Z
-    return np.column_stack([X, r2 * np.sin(ph) + H / 2, r2 * np.cos(ph) - Rl])
+    X, Y, Z = x, y, z
+    if Rt > 0:  # cintrage transversal : léger arrondi, centre en z = -Rt
+        th = x / Rt
+        r = Rt + z
+        X, Z = r * np.sin(th), r * np.cos(th) - Rt
+    if Rl > 0:  # cintrage longitudinal autour du milieu, concave côté tibia
+        ph = (y - H / 2) / Rl
+        r2 = Rl + Z
+        Y, Z = r2 * np.sin(ph) + H / 2, r2 * np.cos(ph) - Rl
+    return np.column_stack([X, Y, Z])
 
 
 plaque = plaque.warp_batch(cintrer_batch)
