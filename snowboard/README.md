@@ -21,7 +21,9 @@ Copie du rigidificateur de languette Decathlon (Dreamscape). Cette plaque fine s
 | `rigidificateur_salomon_S_gauche.stl` / `_droite.stl` | 24 – 26 (EU 38 – 41) | 106 × 180 mm |
 | `rigidificateur_salomon_M_gauche.stl` / `_droite.stl` | 26,5 – 28,5 (EU 41,5 – 44,5) | 115 × 196 mm |
 | `rigidificateur_salomon_L_gauche.stl` / `_droite.stl` | 29 – 31 (EU 45 – 48) | 123 × 209 mm |
-| `rigidificateur_salomon_M_plat_*.stl` | M sans pli, à former à chaud | 115 × 196 mm |
+| `rigidificateur_salomon_S_plat_*.stl` | S à plat, à former à chaud (recommandé) | 106 × 180 mm |
+| `rigidificateur_salomon_M_plat_*.stl` | M à plat, à former à chaud (recommandé) | 115 × 196 mm |
+| `rigidificateur_salomon_L_plat_*.stl` | L à plat, à former à chaud (recommandé) | 123 × 209 mm |
 
 **Échelle** : la photo donne la forme exacte, mais pas la taille réelle. J'ai fixé la taille M à 115 mm de large. Si tu connais une dimension réelle du modèle Decathlon (largeur ou hauteur), ou celle de ta languette, ajuste avec `--echelle-largeur` et `--echelle-hauteur`. Tu peux aussi imprimer une version de test très fine (`--ep 0.6`) pour vérifier qu'elle rentre.
 
@@ -29,9 +31,16 @@ Copie du rigidificateur de languette Decathlon (Dreamscape). Cette plaque fine s
 
 ## Impression
 
-- **Matière** : PP ou nylon/PA (au plus près de l'original et le mieux au froid), sinon PETG. **Pas de PLA** : il devient cassant au froid.
-- **Version pliée** : partie haute à plat sur le plateau, face chausson dessous. Les jambes montent à 45° : en général, ça passe sans support. Remplissage 100 % (ou 4 à 5 périmètres).
-- **Version plate + formage** : imprimer `_plat` à plat. Chauffer au décapeur juste au-dessus du creux en U (PETG vers 80 °C), puis plier à ~45° sur un tube de Ø 60 mm, ou directement sur la languette.
+- **Matière** : PETG, le plus simple à imprimer et à former à chaud. Le PP ou le nylon/PA tiennent mieux le froid, mais ils sont plus difficiles à imprimer et à former. **Pas de PLA** : il devient cassant au froid.
+- **Recommandé : à plat puis formage à chaud** (fichiers `_plat`), en PETG.
+  - **Pourquoi** : les couches restent dans le plan de la plaque, donc le pli est solide. Une pièce imprimée déjà pliée aurait un pli fait de couches en escalier, qui risque de se fendre au froid. Formée dans ta boot, la plaque prend aussi la forme exacte de ta languette.
+  - **Comment** :
+    1. Imprimer à plat, remplissage 100 %.
+    2. Tremper 30 à 60 s dans de l'eau à 90 – 95 °C.
+    3. Avec des gants, glisser tout de suite la plaque entre la languette du chausson et celle de la coque, la taille étroite au niveau du pli de la cheville.
+    4. Chausser (chaussette épaisse), serrer et rester fléchi vers l'avant 2 à 3 min, le temps qu'elle refroidisse.
+    5. Recommencer si besoin : le PETG se reforme autant de fois que tu veux.
+- **Version pré-pliée** (fichiers sans `_plat`) : partie haute à plat sur le plateau, jambes à 45°. Elle est moins solide au niveau du pli.
 - Raideur : `--ep 1.6` = plus souple, `--ep 2.5` = plus raide.
 
 ## Régénérer
